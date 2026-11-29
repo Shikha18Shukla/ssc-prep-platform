@@ -109,12 +109,38 @@ const slugKey = (value: string) => value.replace(/-/g, "_");
 const usesThreeSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
   Boolean(item && threeSectionExamSlugs.has(item.slug) && subject && threeSectionSubjects.has(subject.slug));
 
+// The first five Banking Reasoning chapters use four fixed sections: 15 / 25 /
+// 25 / remainder. Section names are unique per exam because the backend filters
+// questions by section alone. All section-based tests use the existing 42
+// seconds-per-question timer (same as Maths, three-section subjects and CA).
+const reasoningExamSlugs = new Set(["banking-clerk", "banking-po"]);
+const reasoningChapterSlugs = new Set([
+  "inequality",
+  "syllogism",
+  "direction-and-distance",
+  "coding-decoding",
+  "order-and-ranking",
+]);
+const usesReasoningSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
+  Boolean(item && reasoningExamSlugs.has(item.slug) && subject && subject.slug === "reasoning");
+const minutesLabel = (count: number) => {
+  const minutes = count * 0.7;
+  return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1);
+};
+const reasoningPartsFor = (total: number) => [
+  { part: 1, count: 15, level: "Foundations" },
+  { part: 2, count: 25, level: "Core practice" },
+  { part: 3, count: 25, level: "Applied practice" },
+  { part: 4, count: Math.max(0, total - 65), level: "Remaining questions" },
+];
+
 export default function BankingPage() {
   const { token } = useAuth(); const navigate = useNavigate();
   const [exams, setExams] = useState<CatalogExam[]>([]); const [subjects, setSubjects] = useState<CatalogSubject[]>([]); const [chapters, setChapters] = useState<CatalogChapter[]>([]);
   const [exam, setExam] = useState<CatalogExam | null>(null); const [subject, setSubject] = useState<CatalogSubject | null>(null); const [mode, setMode] = useState<Mode | null>(null);
   const [mathsChapter, setMathsChapter] = useState<CatalogChapter | null>(null);
   const [threeSectionChapter, setThreeSectionChapter] = useState<CatalogChapter | null>(null);
+  const [reasoningChapter, setReasoningChapter] = useState<CatalogChapter | null>(null);
   const [step, setStep] = useState(0); const [selected, setSelected] = useState<string[]>([]); const [counts, setCounts] = useState<Record<string, number>>({}); const [questionCount, setQuestionCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(false); const [error, setError] = useState("");
 
@@ -126,6 +152,7 @@ export default function BankingPage() {
     if (!token) return;
     setExam(item); setError(""); setLoading(true);
     setMode(null); setQuestionCount(null);
+    setMathsChapter(null); setThreeSectionChapter(null); setReasoningChapter(null);
     try { setSubjects(await getExamSubjects(token, item.id)); setStep(1); }
     catch (e) { setError(message(e)); }
     finally { setLoading(false); }
@@ -144,6 +171,7 @@ export default function BankingPage() {
       setSelected([]);
       setMathsChapter(null);
       setThreeSectionChapter(null);
+      setReasoningChapter(null);
       setCounts(Object.fromEntries(availability.map(row => [row.chapter_id, row.question_count])));
       // Current Affairs: step 2 shows CA test cards; others: step 2 shows test mode selection
       setStep(2);
@@ -209,6 +237,12 @@ export default function BankingPage() {
     void startCAFTest(section, count, threeSectionChapter.id);
   }
 
+  function startReasoningPart(part: number, count: number) {
+    if (!exam || !reasoningChapter || !usesReasoningSections(exam, subject)) return;
+    const section = `${slugKey(exam.slug)}_reasoning_${slugKey(reasoningChapter.slug)}_part_${part}`;
+    void startCAFTest(section, count, reasoningChapter.id);
+  }
+
   async function startTestMiscellaneous() {
     if (!token || !exam || !subject || !mode || !selected.length) return;
     setLoading(true); setError("");
@@ -247,7 +281,7 @@ export default function BankingPage() {
               {step === 0 && "Choose an exam"}
               {step === 1 && "Choose a subject"}
               {step === 2 && (subject?.slug === 'current-affairs' ? "Current Affairs Practice Tests" : subject?.slug === 'math-quant' ? "Choose a Maths chapter" : usesThreeSections(exam, subject) ? "Choose a chapter" : "Choose a test mode")}
-              {step === 3 && (subject?.slug === 'math-quant' ? `${mathsChapter?.name ?? "Maths"} · Choose a part` : usesThreeSections(exam, subject) ? `${threeSectionChapter?.name ?? "Chapter"} · Choose a section` : mode === "CHAPTER_WISE" ? "Choose a chapter" : "Choose chapters")}
+              {step === 3 && (reasoningChapter && mode === "CHAPTER_WISE" ? `${reasoningChapter.name} · Choose a section` : subject?.slug === 'math-quant' ? `${mathsChapter?.name ?? "Maths"} · Choose a part` : usesThreeSections(exam, subject) ? `${threeSectionChapter?.name ?? "Chapter"} · Choose a section` : mode === "CHAPTER_WISE" ? "Choose a chapter" : "Choose chapters")}
             </h1>
             <p className="mt-2 text-sm text-gray-600">{exam?.name}{subject ? ` · ${subject.name}` : ""}</p>
           </div>
@@ -255,7 +289,7 @@ export default function BankingPage() {
         </header>
 
         {step > 0 && (
-          <button type="button" className={`${secondary} mt-5`} onClick={() => { setError(""); setStep(step - 1); }}>
+          <button type="button" className={`${secondary} mt-5`} onClick={() => { setError(""); if (step === 3) setReasoningChapter(null); setStep(step - 1); }}>
             ← Back
           </button>
         )}
@@ -411,8 +445,34 @@ export default function BankingPage() {
           </div>
         )}
 
+        {/* Step 3: four fixed sections for the first five Banking Reasoning chapters */}
+        {step === 3 && usesReasoningSections(exam, subject) && reasoningChapter && mode === "CHAPTER_WISE" && (
+          <div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => { setError(""); setReasoningChapter(null); }}
+              >
+                ← Back to chapters
+              </button>
+              <p className="text-sm text-gray-600">{counts[reasoningChapter.id] ?? 0} questions across 4 sections</p>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {reasoningPartsFor(counts[reasoningChapter.id] ?? 0).map((p) => (
+                <div key={p.part} className={testCard}>
+                  <h3 className="font-semibold text-sm uppercase text-[#007BFF]">Section {p.part}</h3>
+                  <p className="mt-1 text-sm text-gray-600">{p.count} Questions · {minutesLabel(p.count)} Minutes</p>
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{p.level}</p>
+                  <button type="button" className={`${button} mt-3`} disabled={p.count === 0} onClick={() => startReasoningPart(p.part, p.count)}>Start Test</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Step 3: Chapter selection and test configuration (for the remaining subjects) */}
-        {step === 3 && subject?.slug !== 'math-quant' && !usesThreeSections(exam, subject) && (
+        {step === 3 && subject?.slug !== 'math-quant' && !usesThreeSections(exam, subject) && !(usesReasoningSections(exam, subject) && reasoningChapter && mode === "CHAPTER_WISE") && (
           <div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               {mode === "MISCELLANEOUS" && selected.length > 0 && availableTotal > 0 && (
@@ -458,6 +518,7 @@ export default function BankingPage() {
                 {chapters.map((chapter, index) => {
                   const active = selected.includes(chapter.id);
                   const count = counts[chapter.id] ?? 0;
+                  const hasReasoningSections = mode === "CHAPTER_WISE" && usesReasoningSections(exam, subject) && reasoningChapterSlugs.has(chapter.slug);
                   return (
                     <button
                       key={chapter.id}
@@ -465,10 +526,17 @@ export default function BankingPage() {
                       disabled={count === 0 && mode === "CHAPTER_WISE"}
                       aria-pressed={active}
                       className={`${card} flex items-center justify-between gap-3 ${active ? "border-[#007BFF] bg-blue-50" : ""} disabled:cursor-not-allowed disabled:opacity-60`}
-                      onClick={() => setSelected(old => mode === "CHAPTER_WISE" ? [chapter.id] : active ? old.filter(id => id !== chapter.id) : [...old, chapter.id])}
+                      onClick={() => {
+                        if (hasReasoningSections && count > 0) {
+                          setSelected([chapter.id]);
+                          setReasoningChapter(chapter);
+                          return;
+                        }
+                        setSelected(old => mode === "CHAPTER_WISE" ? [chapter.id] : active ? old.filter(id => id !== chapter.id) : [...old, chapter.id]);
+                      }}
                     >
                       <span className="font-semibold">{index + 1}. {chapter.name}</span>
-                      <span className="shrink-0 text-sm text-gray-600">{count ? `${count} questions` : "No questions yet"}</span>
+                      <span className="shrink-0 text-sm text-gray-600">{count ? `${count} questions${hasReasoningSections ? " · 4 sections" : ""}` : "No questions yet"}</span>
                     </button>
                   );
                 })}
