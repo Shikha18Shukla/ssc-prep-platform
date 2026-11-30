@@ -137,6 +137,11 @@ const reasoningChapterSlugs = new Set([
   "hot-category-puzzles-uncertain-seating-arrangement-based",
   "inequality-mains",
   "hot-category-puzzles-designation-based",
+  "syllogism-mains",
+  "direction-and-distance-mains",
+  "triangular-arrangements",
+  "coding-decoding-mains",
+  "input-output-mains",
 ]);
 const usesReasoningSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
   Boolean(item && reasoningExamSlugs.has(item.slug) && subject && subject.slug === "reasoning");
