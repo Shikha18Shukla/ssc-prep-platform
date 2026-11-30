@@ -109,8 +109,8 @@ const slugKey = (value: string) => value.replace(/-/g, "_");
 const usesThreeSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
   Boolean(item && threeSectionExamSlugs.has(item.slug) && subject && threeSectionSubjects.has(subject.slug));
 
-// The first five Banking Reasoning chapters use four fixed sections: 15 / 25 /
-// 25 / remainder. Section names are unique per exam because the backend filters
+// Banking Reasoning chapters use four fixed sections: 15 / 25 / 25 /
+// remainder. Section names are unique per exam because the backend filters
 // questions by section alone. All section-based tests use the existing 42
 // seconds-per-question timer (same as Maths, three-section subjects and CA).
 const reasoningExamSlugs = new Set(["banking-clerk", "banking-po"]);
@@ -120,6 +120,23 @@ const reasoningChapterSlugs = new Set([
   "direction-and-distance",
   "coding-decoding",
   "order-and-ranking",
+  "alphabets",
+  "blood-relations",
+  "input-output",
+  "linear-arrangements",
+  "circular-arrangements",
+  "square-rectangular-arrangements",
+  "floor-puzzle",
+  "box-puzzle",
+  "sequencing-puzzles",
+  "scheduling-puzzles-weekdays-based",
+  "scheduling-puzzles-month-based",
+  "scheduling-puzzles-year-based",
+  "tabular-puzzles",
+  "hot-category-puzzles-flat-floor-based",
+  "hot-category-puzzles-uncertain-seating-arrangement-based",
+  "inequality-mains",
+  "hot-category-puzzles-designation-based",
 ]);
 const usesReasoningSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
   Boolean(item && reasoningExamSlugs.has(item.slug) && subject && subject.slug === "reasoning");
@@ -445,7 +462,7 @@ export default function BankingPage() {
           </div>
         )}
 
-        {/* Step 3: four fixed sections for the first five Banking Reasoning chapters */}
+        {/* Step 3: four fixed sections for the scoped Banking Reasoning chapters */}
         {step === 3 && usesReasoningSections(exam, subject) && reasoningChapter && mode === "CHAPTER_WISE" && (
           <div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
