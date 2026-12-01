@@ -13,6 +13,10 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-md bg-[
 const secondary = "inline-flex min-h-11 items-center justify-center rounded-md border border-[#2D3436]/25 bg-white px-5 py-2.5 text-sm font-semibold";
 const message = (e: unknown) => e instanceof ApiError || e instanceof Error ? e.message : "Unable to load Banking practice.";
 
+// Banking exposes exactly two user-facing categories, in this order.  The
+// retired "banking-others" exam is intentionally never rendered.
+const bankingExamSlugs = ["banking-clerk", "banking-po"] as const;
+
 // Current Affairs test configurations (defined outside component for type safety)
 const caTestConfigs = {
   1: { section: 'current_affairs_test_1', count: 50, minutes: 35, title: 'Current Affairs Test 1', subtitle: '50 Questions · 35 Minutes' },
@@ -170,7 +174,7 @@ export default function BankingPage() {
   const [step, setStep] = useState(0); const [selected, setSelected] = useState<string[]>([]); const [counts, setCounts] = useState<Record<string, number>>({}); const [questionCount, setQuestionCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(false); const [error, setError] = useState("");
 
-  useEffect(() => { if (!token) return; getActiveExams(token).then(items => setExams(items.filter(x => x.slug.startsWith("banking-")))).catch(e => setError(message(e))); }, [token]);
+  useEffect(() => { if (!token) return; getActiveExams(token).then(items => setExams(bankingExamSlugs.flatMap(slug => items.filter(x => x.slug === slug)))).catch(e => setError(message(e))); }, [token]);
 
   const selectedChapters = useMemo(() => chapters.filter(c => selected.includes(c.id)), [chapters, selected]);
 

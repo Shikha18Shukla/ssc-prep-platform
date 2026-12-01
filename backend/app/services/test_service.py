@@ -130,7 +130,7 @@ def _selection_counts(available: int, subject: Subject, exam_slug: str | None = 
         if 0 < available <= max(section_counts) and available not in allowed:
             allowed.append(available)
         return sorted(allowed)
-    if exam_slug in {"banking-po", "banking-clerk", "banking-others"}:
+    if exam_slug in {"banking-po", "banking-clerk"}:
         return _allowed_question_counts(available)
     if subject.slug == "reasoning":
         return [count for count in sorted(ALLOWED_COUNTS) if count <= available]
@@ -356,7 +356,7 @@ def _selection(
             Question.is_active.is_(True),
         )
         query = query.where(Question.chapter_id == chapter.id)
-        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk", "banking-others"} and requested_level is None
+        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk"} and requested_level is None
         if not include_banking_pyq:
             query = query.where(Question.is_pyq.is_(is_pyq))
         if settings.BETA_CATALOG_SCOPE and subject.slug == "gk-gs":
@@ -371,7 +371,7 @@ def _selection(
             Question.is_active.is_(True),
         )
         query = query.where(Question.chapter_id.in_(chapter_ids))
-        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk", "banking-others"} and requested_level is None
+        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk"} and requested_level is None
         if not include_banking_pyq:
             query = query.where(Question.is_pyq.is_(is_pyq))
         if settings.BETA_CATALOG_SCOPE and subject.slug == "gk-gs":
@@ -386,7 +386,7 @@ def _selection(
             Chapter.is_active.is_(True),
             Question.is_active.is_(True),
         )
-        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk", "banking-others"} and requested_level is None
+        include_banking_pyq = exam.slug in {"banking-po", "banking-clerk"} and requested_level is None
         if not include_banking_pyq:
             query = query.where(Question.is_pyq.is_(is_pyq))
         if settings.BETA_CATALOG_SCOPE and subject.slug == "gk-gs":

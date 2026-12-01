@@ -1,4 +1,10 @@
-"""Canonical Banking syllabus shared by PO, Clerk, and Others catalogs."""
+"""Canonical Banking syllabus shared by the PO and Clerk catalogs."""
+
+# Banking exposes exactly these two categories.  The retired "banking-others"
+# exam row and its catalog stay in the database for historical integrity, but
+# it is never listed, selectable, or reachable through the catalog API.
+BANKING_EXAM_SLUGS = ("banking-clerk", "banking-po")
+RETIRED_BANKING_EXAM_SLUGS = ("banking-others",)
 
 BANKING_SUBJECTS = [
     [

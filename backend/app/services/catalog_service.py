@@ -7,7 +7,11 @@ from app.models import Chapter, Difficulty, Exam, Question, Subject, Subcategory
 from app.schemas.catalog import PracticeLevel
 from app.config import settings
 from app.services.beta_scope import chapter_is_in_beta, subcategory_is_in_beta, subject_is_in_beta
-from app.database.banking_catalog import BANKING_SUBJECTS
+from app.database.banking_catalog import (
+    BANKING_EXAM_SLUGS,
+    BANKING_SUBJECTS,
+    RETIRED_BANKING_EXAM_SLUGS,
+)
 
 QUESTION_COUNTS = (10, 15, 20, 25)
 
@@ -19,16 +23,23 @@ def _allowed_question_counts(available_count: int) -> list[int]:
 
 
 def list_active_exams(db: Session) -> list[Exam]:
-    query = select(Exam).where(Exam.is_active.is_(True))
+    query = select(Exam).where(
+        Exam.is_active.is_(True),
+        Exam.slug.not_in(RETIRED_BANKING_EXAM_SLUGS),
+    )
     if settings.BETA_CATALOG_SCOPE:
-        query = query.where(Exam.slug.in_(["ssc", "banking-po", "banking-clerk", "banking-others"]))
+        query = query.where(Exam.slug.in_(["ssc", *BANKING_EXAM_SLUGS]))
     return list(db.execute(query.order_by(Exam.slug)).scalars().all())
 
 
 def list_active_subjects(db: Session, exam_id) -> list[Subject] | None:
-    exam_query = select(Exam.id).where(Exam.id == exam_id, Exam.is_active.is_(True))
+    exam_query = select(Exam.id).where(
+        Exam.id == exam_id,
+        Exam.is_active.is_(True),
+        Exam.slug.not_in(RETIRED_BANKING_EXAM_SLUGS),
+    )
     if settings.BETA_CATALOG_SCOPE:
-        exam_query = exam_query.where(Exam.slug.in_(["ssc", "banking-po", "banking-clerk", "banking-others"]))
+        exam_query = exam_query.where(Exam.slug.in_(["ssc", *BANKING_EXAM_SLUGS]))
     active_exam = db.execute(exam_query).scalar_one_or_none()
     if active_exam is None:
         return None

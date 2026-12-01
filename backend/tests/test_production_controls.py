@@ -169,7 +169,7 @@ def test_beta_chapter_scope_is_disabled_outside_production():
         monkeypatch.undo()
 
 
-@pytest.mark.parametrize("exam_slug", ["banking-po", "banking-clerk", "banking-others"])
+@pytest.mark.parametrize("exam_slug", ["banking-po", "banking-clerk"])
 def test_banking_scope_allows_only_configured_subjects(exam_slug):
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(settings, "BETA_CATALOG_SCOPE", True)
@@ -182,6 +182,33 @@ def test_banking_scope_allows_only_configured_subjects(exam_slug):
         assert not subject_is_in_beta(exam_slug, "gk-gs")
     finally:
         monkeypatch.undo()
+
+
+def test_retired_banking_others_is_never_user_facing():
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        for scope in (False, True):
+            monkeypatch.setattr(settings, "BETA_CATALOG_SCOPE", scope)
+            assert not subject_is_in_beta("banking-others", "reasoning")
+            assert not chapter_is_in_beta("banking-others", "reasoning", None)
+    finally:
+        monkeypatch.undo()
+
+
+def test_catalog_never_lists_retired_banking_others(db_session):
+    for slug, name in (
+        ("banking-clerk", "Banking Clerk"),
+        ("banking-po", "Banking PO"),
+        ("banking-others", "Banking Others"),
+    ):
+        db_session.add(Exam(name=name, slug=slug, is_active=True))
+    db_session.commit()
+
+    exams = list_active_exams(db_session)
+    assert [exam.slug for exam in exams] == ["banking-clerk", "banking-po"]
+    retired = db_session.scalar(select(Exam).where(Exam.slug == "banking-others"))
+    assert retired is not None
+    assert list_active_subjects(db_session, retired.id) is None
 
 
 def test_direct_banking_catalog_and_test_selection_reject_unlisted_subject(db_session):

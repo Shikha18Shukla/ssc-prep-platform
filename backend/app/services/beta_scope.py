@@ -1,15 +1,21 @@
 """Production beta allowlist for completed SSC catalog sections."""
 
 from app.config import settings
-from app.database.banking_catalog import BANKING_SUBJECTS
+from app.database.banking_catalog import (
+    BANKING_EXAM_SLUGS,
+    BANKING_SUBJECTS,
+    RETIRED_BANKING_EXAM_SLUGS,
+)
 
 _SUBJECTS = {"maths", "reasoning", "gk-gs"}
 _GK_SUBCATEGORIES = {"science"}
-_BANKING_EXAMS = {"banking-po", "banking-clerk", "banking-others"}
+_BANKING_EXAMS = set(BANKING_EXAM_SLUGS)
 _BANKING_SUBJECT_SLUGS = {subject_slug for _, subject_slug, _ in BANKING_SUBJECTS}
 
 
 def subject_is_in_beta(exam_slug: str, subject_slug: str) -> bool:
+    if exam_slug in RETIRED_BANKING_EXAM_SLUGS:
+        return False
     if not settings.BETA_CATALOG_SCOPE:
         return True
     if exam_slug == "ssc":
@@ -26,6 +32,8 @@ def subcategory_is_in_beta(subject_slug: str, subcategory_slug: str) -> bool:
 
 
 def chapter_is_in_beta(exam_slug: str, subject_slug: str, subcategory_slug: str | None) -> bool:
+    if exam_slug in RETIRED_BANKING_EXAM_SLUGS:
+        return False
     if not settings.BETA_CATALOG_SCOPE:
         return True
     if not subject_is_in_beta(exam_slug, subject_slug):
