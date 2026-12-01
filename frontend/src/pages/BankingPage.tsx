@@ -142,6 +142,10 @@ const reasoningChapterSlugs = new Set([
   "triangular-arrangements",
   "coding-decoding-mains",
   "input-output-mains",
+  "order-and-ranking-mains",
+  "alphabets-mains",
+  "blood-relations-mains",
+  "analytical-reasoning-mains",
 ]);
 const usesReasoningSections = (item: CatalogExam | null, subject: CatalogSubject | null) =>
   Boolean(item && reasoningExamSlugs.has(item.slug) && subject && subject.slug === "reasoning");

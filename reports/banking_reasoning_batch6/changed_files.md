@@ -1,0 +1,146 @@
+# Changed Files and Artifact Locations
+
+## Repository changes
+
+- `frontend/src/pages/BankingPage.tsx`: added `order-and-ranking-mains`, `alphabets-mains`, `blood-relations-mains`, `analytical-reasoning-mains` to the reasoning allowlist. Unstaged.
+- No repository files were staged, committed or pushed.
+- Pre-existing untracked files were preserved unchanged; see `git_status_before.txt` and `git_status_after.txt`.
+
+## Batch workspace
+
+Workspace: `C:\Users\shikh\AppData\Local\Temp\opencode\reasoning_batch6`
+
+Key artifacts: `generated_ch28.json`–`generated_ch31.json`, `final_dataset.json`, `generate_ch28.py`–`generate_ch31.py`, `selfcheck_ch28.py`–`selfcheck_ch31.py`, `validate_dataset.py`, `import_reasoning_batch.py`, `snapshot_db.py`, `snapshot_nonquestions.py`, `before_snapshot.json`, `after_snapshot.json`, `before_nonquestion_snapshot.json`, `after_nonquestion_snapshot.json`, `verify_db.py`, `final_cross_chapter_audit.py`, `reconciliation.py`, `verify_api.py`, `browser_verify.py`, `pdf_inventory_batch6.json`, `pdf_questions_batch6.json`, `pyq_sources_28_31.json`, `research_28_31.md`, and logs.
+
+## All Batch 6 workspace files
+
+- `__pycache__\assemble_dataset.cpython-310.pyc`
+- `__pycache__\batch6_common.cpython-310.pyc`
+- `__pycache__\batch6_common.cpython-311.pyc`
+- `__pycache__\browser_verify.cpython-310.pyc`
+- `__pycache__\build_reports.cpython-310.pyc`
+- `__pycache__\check_residual_attempts.cpython-310.pyc`
+- `__pycache__\cleanup_browser_test.cpython-310.pyc`
+- `__pycache__\final_cross_chapter_audit.cpython-310.pyc`
+- `__pycache__\generate_ch28.cpython-311.pyc`
+- `__pycache__\generate_ch29.cpython-311.pyc`
+- `__pycache__\generate_ch30.cpython-311.pyc`
+- `__pycache__\generate_ch31.cpython-311.pyc`
+- `__pycache__\import_reasoning_batch.cpython-310.pyc`
+- `__pycache__\inspect_generated.cpython-310.pyc`
+- `__pycache__\patch_provenance.cpython-310.pyc`
+- `__pycache__\reconciliation.cpython-310.pyc`
+- `__pycache__\snapshot_db.cpython-310.pyc`
+- `__pycache__\snapshot_nonquestions.cpython-310.pyc`
+- `__pycache__\validate_dataset.cpython-310.pyc`
+- `__pycache__\verify_api.cpython-310.pyc`
+- `__pycache__\verify_db.cpython-310.pyc`
+- `__pycache__\verify_preservation.cpython-310.pyc`
+- `_debug2_tmp.py`
+- `_debug3_tmp.py`
+- `_debug4_tmp.py`
+- `_debug_tmp.py`
+- `_patch_tmp.py`
+- `_profile_tmp.py`
+- `after_nonquestion_snapshot.json`
+- `after_nonquestion_snapshot.log`
+- `after_snapshot.json`
+- `after_snapshot.log`
+- `all_db_questions.json`
+- `analyze_intra_pairs.py`
+- `api_verification.json`
+- `assemble.log`
+- `assemble_dataset.py`
+- `backend_tests.log`
+- `batch5_common.py`
+- `batch6_common.py`
+- `before_nonquestion_snapshot.json`
+- `before_nonquestion_snapshot.log`
+- `before_snapshot.json`
+- `before_snapshot.log`
+- `browser_verify.log`
+- `browser_verify.py`
+- `build_reports.py`
+- `check_existing_dups.py`
+- `check_residual_attempts.log`
+- `check_residual_attempts.py`
+- `cleanup_browser_test.log`
+- `cleanup_browser_test.py`
+- `db_verification.json`
+- `dump_questions.log`
+- `dump_questions.py`
+- `existing_clerk_questions.json`
+- `existing_summary.md`
+- `extract_pdf_questions.py`
+- `extract_pdf_questions_batch6.py`
+- `final_cross_chapter_audit.json`
+- `final_cross_chapter_audit.log`
+- `final_cross_chapter_audit.py`
+- `final_dataset.json`
+- `frontend_browser_test_db.json`
+- `frontend_browser_verification.json`
+- `frontend_build_pregit.log`
+- `generate_ch23.py`
+- `generate_ch24.py`
+- `generate_ch25.py`
+- `generate_ch26.py`
+- `generate_ch27.py`
+- `generate_ch28.log`
+- `generate_ch28.py`
+- `generate_ch29.py`
+- `generate_ch30.py`
+- `generate_ch31.log`
+- `generate_ch31.py`
+- `generated_ch28.json`
+- `generated_ch29.json`
+- `generated_ch30.json`
+- `generated_ch31.json`
+- `git_branch_before.txt`
+- `git_head_before.txt`
+- `git_staged_before.txt`
+- `git_status_after.txt`
+- `git_status_before.txt`
+- `git_tracked_before.txt`
+- `import_batch6.log`
+- `import_dryrun.log`
+- `import_reasoning_batch.py`
+- `import_replay_batch6.log`
+- `inspect_generated.log`
+- `inspect_generated.py`
+- `inspect_intra_samples.py`
+- `inspect_start.log`
+- `inspect_start.py`
+- `inspect_validation_issues.py`
+- `inventory_pdfs.py`
+- `list_reasoning_order.py`
+- `list_target_names.py`
+- `patch_ch24_markers.py`
+- `patch_ch27_markers.py`
+- `patch_provenance.py`
+- `pdf_extraction_batch6.log`
+- `pdf_inventory_batch6.json`
+- `pdf_questions_batch6.json`
+- `pre_import_validation.json`
+- `preservation_verification.json`
+- `preserved_duplicate_exemptions.json`
+- `pyq_sources_28_31.json`
+- `reconciliation.json`
+- `reconciliation.log`
+- `reconciliation.py`
+- `research_28_31.md`
+- `residual_attempts.json`
+- `selfcheck_ch24.py`
+- `selfcheck_ch25_final.py`
+- `selfcheck_ch30.py`
+- `snapshot_db.py`
+- `snapshot_nonquestions.py`
+- `starting_state.json`
+- `summarize_existing.py`
+- `validate.log`
+- `validate_dataset.py`
+- `verify_api.log`
+- `verify_api.py`
+- `verify_db.log`
+- `verify_db.py`
+- `verify_preservation.log`
+- `verify_preservation.py`
