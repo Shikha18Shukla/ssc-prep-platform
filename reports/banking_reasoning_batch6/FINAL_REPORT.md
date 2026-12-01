@@ -88,12 +88,13 @@ See `import_idempotency.md`; replay inserted zero additional questions.
 ## 14. Backend test results and frontend build
 
 - Frontend production build (`npx tsc -b` + `npx vite build`): **PASS** (`built in 2m 25s`).
-- Full backend suite: `python -m pytest tests -q` against the process-only local
-  `127.0.0.1:5432/ssc_prep` override; at final reporting it had reached **89%
-  with zero failures**. The process is compute-bound and remains running in the
-  background; the final summary is recorded in `backend_tests.log` in the Batch 6
-  workspace when it completes.
-- No failure related to the Chapter 28-31 changes has appeared.
+- Full backend suite: `python -m pytest tests -q` with the process-only local
+  `127.0.0.1:5432/ssc_prep` database override: **485 passed, 1 warning in 4896.72s (1:21:36)**. Zero failures.
+  The sole warning is the pre-existing Starlette/httpx deprecation notice in
+  `fastapi/testclient.py`, unrelated to Batch 6.
+- Post-suite database re-check: `db_verification.py`, `final_cross_chapter_audit.py`
+  and `check_residual_attempts.py` all PASS with 800 audited active questions
+  and zero residual verification attempts.
 
 ## 15. Git status and changed files
 
