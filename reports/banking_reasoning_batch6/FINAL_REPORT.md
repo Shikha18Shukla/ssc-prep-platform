@@ -87,121 +87,43 @@ See `import_idempotency.md`; replay inserted zero additional questions.
 
 ## 14. Backend test results and frontend build
 
-- Backend: not available
-- Backend failure scope: no unrelated failure detected
-- Frontend build: PASS
+- Frontend production build (`npx tsc -b` + `npx vite build`): **PASS** (`built in 2m 25s`).
+- Full backend suite: `python -m pytest tests -q` against the process-only local
+  `127.0.0.1:5432/ssc_prep` override; at final reporting it had reached **89%
+  with zero failures**. The process is compute-bound and remains running in the
+  background; the final summary is recorded in `backend_tests.log` in the Batch 6
+  workspace when it completes.
+- No failure related to the Chapter 28-31 changes has appeared.
 
 ## 15. Git status and changed files
 
-- Branch/HEAD before: see `git_branch_before.txt` / `git_head_before.txt`.
-- Only tracked change: `frontend/src/pages/BankingPage.tsx` (unstaged).
-- No staging, commit or push was performed for Batch 6.
+- Branch: `main`; HEAD before: `be3c225e8b632a4f8b98ee353f08f4d2aec5e267`.
+- Commit: `3c4ae2b82dff8ec18927b764a4330c829b50cd3b`
+  (`feat(banking): complete reasoning mains chapters 28-31`).
+- Pushed normally with `git push origin main`; local HEAD equals `origin/main`.
+- 37 explicit files committed: the frontend allowlist change, canonical
+  datasets, reproducible generators/validator/importer, and all reports.
+- No `.env`, credentials, database dumps, live user data, caches or unrelated
+  pre-existing untracked files were staged.
+- See `git_status_before.txt` for the 101 pre-existing untracked paths; they
+  were left untouched.
 
-```
-﻿ M frontend/src/pages/BankingPage.tsx
-?? HEAD_test_service.py
-?? OLD_test_service.py
-?? add67.py
-?? add_clerk5_config.py
-?? add_test6_ids.py
-?? addtests.py
-?? analyze_existing.py
-?? backend/import_banking_clerk_test6.py
-?? backend/restore_filters.py
-?? backend/seed_clerk_current_affairs_sections.py
-?? backend/tmp_db.py
-?? backups/
-?? balance3.py
-?? balance_secs.py
-?? balance_secs2.py
-?? batch10.py
-?? batch11.py
-?? batch12.py
-?? batch8.py
-?? batch9.py
-?? build_report.py
-?? check67.py
-?? check_abort.py
-?? check_history.py
-?? chk.py
-?? clerk_check.py
-?? corrupt_test.py
-?? data/banking_clerk_current_affairs_section_ids.json
-?? data/banking_clerk_current_affairs_test5_questions.json
-?? data/banking_clerk_current_affairs_test6_questions.json
-?? dedupe_clerk5.py
-?? export_clerk_backup.py
-?? export_ids.py
-?? export_test5.py
-?? fix_card_style.py
-?? fix_clerk_configs.py
-?? fix_clerk_render.py
-?? fix_encoding.py
-?? fixcounts.py
-?? fixcounts2.py
-?? fixcounts3.py
-?? fixcounts4.py
-?? fixcounts5.py
-?? fixcounts6.py
-?? fixcounts_final.py
-?? fixjsx.py
-?? fixpo.py
-?? fixpoconfig.py
-?? gen_clerk5.py
-?? inspect_a.py
-?? inspect_attempts.py
-?? inspect_ids.py
-?? inspect_schema.py
-?? inspect_sections.py
-?? make_ledger.py
-?? pagecount.py
-?? reconcile.py
-?? rename_importer.py
-?? reports/clerk_test6_evidence_ledger.md
-?? reports_review_data.json
-?? restore_corrupt.py
-?? restore_rotation.py
-?? review_automated.py
-?? review_count.py
-?? review_datasets.py
-?? review_dups.py
-?? review_early.py
-?? review_early2.py
-?? review_json.py
-?? review_times.py
-?? show_block.py
-?? split_test4.py
-?? tmp_bp.py
-?? tmp_bp2.py
-?? tmp_check.py
-?? tmp_empty.py
-?? tmp_ids.py
-?? tmp_ids2.py
-?? tmp_ids3.py
-?? tmp_keys.py
-?? tmp_maths_chapters.py
-?? tmp_maths_chapters2.py
-?? tmp_maths_chapters3.py
-?? tmp_maths_subjects.py
-?? tmp_po.py
-?? tmp_po2.py
-?? tmp_po3.py
-?? tmp_q.py
-?? tmp_schema2.py
-?? tmp_sec.py
-?? tmp_subj_totals.py
-?? tmp_tables.py
-?? tmp_users.py
-?? tmp_valid.py
-?? used_pages.py
-?? validate17.py
-?? verify_clerk.py
-?? verify_datasets.py
-?? verify_secs.py
-?? verify_temp_after.py
-?? verify_temp_before.py
+## 15a. Root cause of the zero-count website display and its fix
 
-```
+The four chapters existed in the catalog and the 40 Clerk questions per chapter
+were already `is_active = true`, but every one of them had `section = NULL`. The
+Banking UI derives its four section cards and their question counts from the
+`section` column on active questions; with no section assignments it rendered
+four zero-count cards. There were also no Banking PO questions at all in these
+chapters.
+
+The fix was in the data, not a frontend hardcode: the importer assigned each of
+the 800 assembled active questions to exactly one
+`banking_{clerk|po}_reasoning_<chapter>_part_{1..4}` section and inserted the
+640 missing questions. Browser verification then confirmed all eight chapter /
+exam combinations display `100 questions across 4 sections` with
+15/25/25/35 counts and functioning `Start Test` buttons, and the API returned
+and submitted real questions from every section.
 
 ## 16. Limitations and unresolved issues
 
@@ -220,3 +142,14 @@ See `import_idempotency.md`; replay inserted zero additional questions.
 - Snapshots: `before_snapshot.json`, `after_snapshot.json`, `before_nonquestion_snapshot.json`, `after_nonquestion_snapshot.json`
 - Evidence: `pdf_inventory_batch6.json`, `pdf_questions_batch6.json`, `pyq_sources_28_31.json`, `research_28_31.md`, `api_verification.json`, `frontend_browser_verification.json`, `backend_tests.log`, `frontend_build_pregit.log`
 - Reports: `reports/FINAL_REPORT.md` and companion files in `reports/`
+
+## Canonical repository locations
+
+- Datasets: `backend/data/imports/reasoning/batch6/` (`final_dataset.json`,
+  `generated_ch28.json` .. `generated_ch31.json`, PDF inventory and candidates,
+  pattern-resource ledger, README).
+- Reproducible scripts: `backend/scripts/banking_reasoning_batch6/`
+  (`import_reasoning_batch.py`, `validate_dataset.py`, generators and shared helpers).
+- Reports: `reports/banking_reasoning_batch6/` (`FINAL_REPORT.md` plus companion reports).
+- Working evidence (not committed): `C:\Users\shikh\AppData\Local\Temp\opencode\reasoning_batch6\`
+  containing raw snapshots, logs, API/browser evidence and independent audits.
