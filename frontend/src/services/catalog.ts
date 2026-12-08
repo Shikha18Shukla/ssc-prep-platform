@@ -9,6 +9,7 @@ import type {
   ChapterAvailability,
   PracticeLevel,
   QuestionCount,
+  SscMathsPractice,
 } from "@/types";
 
 export function getActiveExams(token: string) {
@@ -41,6 +42,13 @@ export function getSubjectChapters(
 export function getSubjectChapterCounts(token: string, subjectId: string) {
   return apiFetch<Array<{ chapter_id: string; question_count: number }>>(
     `/exams/subjects/${subjectId}/chapter-counts`, { token },
+  );
+}
+
+export function getSscMathsPractice(token: string, subjectId: string) {
+  return apiFetch<SscMathsPractice>(
+    `/exams/subjects/${subjectId}/ssc-maths-practice`,
+    { token },
   );
 }
 

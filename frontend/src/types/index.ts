@@ -84,6 +84,50 @@ export interface ChapterAvailability {
   can_satisfy_request: boolean | null;
 }
 
+export interface SscMathsPracticeTest {
+  number: number;
+  target_count: number;
+  available_count: number;
+  duration_seconds: number;
+  can_start: boolean;
+  section_filter: string;
+}
+
+export interface SscMathsDifficulty {
+  level: "EASY" | "MEDIUM" | "HARD";
+  label: string;
+  available_question_count: number;
+  sections: SscMathsPracticeTest[];
+}
+
+export interface SscMathsChapterPractice {
+  key: string;
+  name: string;
+  chapter_id: string | null;
+  chapter_slugs: string[];
+  total_question_count: number;
+  difficulties: SscMathsDifficulty[];
+  mixed_tests: SscMathsPracticeTest[];
+}
+
+export interface SscMathsCategoryPractice {
+  key: string;
+  name: string;
+  slug: string;
+  subcategory_id: string | null;
+  chapter_count: number;
+  total_question_count: number;
+  chapters: SscMathsChapterPractice[];
+}
+
+export interface SscMathsPractice {
+  subject_id: string;
+  seconds_per_question: number;
+  section_sizes: number[];
+  mixed_test_count: number;
+  categories: SscMathsCategoryPractice[];
+}
+
 /** Seconds allocated per question. */
 export const SECONDS_PER_QUESTION = 36 as const;
 

@@ -24,6 +24,16 @@ from app.models import (
 )
 from app.config import settings
 from app.services.beta_scope import chapter_is_in_beta, subject_is_in_beta
+from app.services.question_validation import valid_questions
+from app.services.ssc_maths_practice import (
+    DIFFICULTY_ORDER,
+    MIXED_QUESTIONS_PER_DIFFICULTY,
+    SSC_SECONDS_PER_QUESTION,
+    is_ssc_maths_section_name,
+    ordered_pool,
+    ssc_category_subcategory_id,
+    ssc_maths_section_spec,
+)
 
 ALLOWED_COUNTS = {10, 15, 20, 25}
 SECONDS_PER_QUESTION = 36
@@ -102,16 +112,7 @@ def _finalize(db: Session, attempt: TestAttempt, now: datetime, timed_out: bool)
 
 
 def _valid_questions(questions):
-    return [
-        question for question in questions
-        if {option.option_key for option in question.options} in (
-            {"A", "B", "C", "D"},
-            {"A", "B", "C", "D", "E"},
-        )
-        and len(question.options) in (4, 5)
-        and all(option.option_text.strip() for option in question.options)
-        and sum(option.is_correct for option in question.options) == 1
-    ]
+    return valid_questions(questions)
 
 
 def _allowed_question_counts(available: int) -> list[int]:
@@ -122,6 +123,11 @@ def _allowed_question_counts(available: int) -> list[int]:
 
 
 def _selection_counts(available: int, subject: Subject, exam_slug: str | None = None, section_filter: str | None = None) -> list[int]:
+    # SSC Maths sections and mixed tests have a fixed size.  A selection that
+    # cannot fill that size stays unavailable rather than being shortened.
+    ssc_spec = ssc_maths_section_spec(section_filter)
+    if ssc_spec is not None:
+        return [ssc_spec.target_count] if available >= ssc_spec.target_count else []
     # Section-based tests allow their specific counts. Banking's three-section
     # chapters use 10/15; Current Affairs keeps its existing count options.
     if section_filter is not None:
@@ -340,6 +346,62 @@ def _selection(
             raise HTTPException(status_code=422, detail="Difficulty selection is only supported for Maths and Reasoning")
 
     # Build question query
+    ssc_spec = ssc_maths_section_spec(section_filter)
+    if ssc_spec is not None:
+        if exam.slug != "ssc" or subject.slug != "maths" or test_type != "CHAPTER_WISE":
+            raise HTTPException(
+                status_code=422,
+                detail="SSC Maths sections are only available for SSC Maths chapter-wise tests",
+            )
+        if chapter is None or chapter.slug not in ssc_spec.chapter.chapter_slugs:
+            raise HTTPException(
+                status_code=422,
+                detail="The selected section does not belong to this chapter",
+            )
+        category_id = ssc_category_subcategory_id(
+            db, subject.id, ssc_spec.category
+        )
+        if category_id is None or chapter.subcategory_id != category_id:
+            raise HTTPException(
+                status_code=422,
+                detail="The selected section does not belong to this Maths category",
+            )
+        if is_pyq:
+            raise HTTPException(
+                status_code=422,
+                detail="PYQ practice is not a separate SSC Maths section",
+            )
+        if ssc_spec.kind == "mixed":
+            if difficulty is not None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="SSC Maths mixed tests do not accept a difficulty",
+                )
+            eligible: list[Question] = []
+            for level in DIFFICULTY_ORDER:
+                pool = ordered_pool(
+                    db, subject.id, ssc_spec.category, ssc_spec.chapter, level
+                )
+                eligible.extend(
+                    pool[
+                        ssc_spec.offset:
+                        ssc_spec.offset + MIXED_QUESTIONS_PER_DIFFICULTY
+                    ]
+                )
+        else:
+            if difficulty is not None and difficulty != ssc_spec.difficulty:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Difficulty does not match the selected SSC Maths section",
+                )
+            difficulty = ssc_spec.difficulty
+            pool = ordered_pool(
+                db, subject.id, ssc_spec.category, ssc_spec.chapter, difficulty
+            )
+            eligible = pool[ssc_spec.offset:ssc_spec.offset + ssc_spec.target_count]
+        return exam, subject, chapter, difficulty, False, eligible
+    if is_ssc_maths_section_name(section_filter):
+        raise HTTPException(status_code=422, detail="Unknown SSC Maths section")
     if section_filter is not None:
         # Section-based filtering: filter by Question.section
         query = select(Question).where(
@@ -432,8 +494,16 @@ def create_test(db: Session, user_id: uuid.UUID, payload) -> TestAttempt:
 
     # Determine selection mode and get questions
     if payload.section_filter is not None:
-        # Section-based test: get questions from the specified section
-        selected = _get_questions_by_section(db, subject.id, payload.section_filter, payload.question_count)
+        if ssc_maths_section_spec(payload.section_filter) is not None:
+            # Virtual SSC section: use the exact deterministic range already
+            # resolved by _selection, then shuffle only the display order.
+            selected = list(eligible)
+            random.SystemRandom().shuffle(selected)
+        else:
+            # Section-based test: get questions from the specified section
+            selected = _get_questions_by_section(
+                db, subject.id, payload.section_filter, payload.question_count
+            )
     elif chapter is not None:
         selection_mode = "PYQ" if is_pyq else difficulty.value if difficulty else "MIXED"
         selected, _ = _rotated_sample(db, user_id, chapter.id, selection_mode,
@@ -443,11 +513,15 @@ def create_test(db: Session, user_id: uuid.UUID, payload) -> TestAttempt:
     else:
         selected = random.SystemRandom().sample(eligible, payload.question_count)
 
-    # Calculate duration: 42 seconds per question for Current Affairs tests,
-    # default 36 seconds otherwise
+    # Calculate duration: SSC sections keep the SSC rule (36 seconds per
+    # question); other section-based tests keep their 42-second rule.
     if payload.section_filter is not None:
-        # Current Affairs tests: 42 seconds per question
-        duration_seconds = payload.question_count * 42
+        seconds_per_question = (
+            SSC_SECONDS_PER_QUESTION
+            if ssc_maths_section_spec(payload.section_filter) is not None
+            else 42
+        )
+        duration_seconds = payload.question_count * seconds_per_question
     else:
         duration_seconds = payload.question_count * SECONDS_PER_QUESTION
 

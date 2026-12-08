@@ -19,6 +19,7 @@ from app.services.catalog_service import (
     list_active_subjects,
     list_active_subcategories,
 )
+from app.services.ssc_maths_practice import build_ssc_maths_catalog
 from app.services.beta_scope import subject_is_in_beta
 
 router = APIRouter(
@@ -93,6 +94,26 @@ def get_subject_chapter_counts(subject_id: uuid.UUID, db: Session = Depends(get_
         .order_by(Chapter.id)
     ).all()
     return [{"chapter_id": chapter_id, "question_count": count} for chapter_id, count in rows]
+
+
+@router.get(
+    "/subjects/{subject_id}/ssc-maths-practice",
+    summary="Get SSC Maths categories, chapters, sections and mixed-test availability",
+)
+def get_ssc_maths_practice(subject_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    subject = db.execute(
+        select(Subject.slug, Exam.slug)
+        .join(Exam, Exam.id == Subject.exam_id)
+        .where(Subject.id == subject_id, Subject.is_active.is_(True), Exam.is_active.is_(True))
+    ).one_or_none()
+    if (
+        subject is None
+        or subject[0] != "maths"
+        or subject[1] != "ssc"
+        or not subject_is_in_beta(subject[1], subject[0])
+    ):
+        raise HTTPException(status_code=404, detail="Active SSC Maths subject not found")
+    return build_ssc_maths_catalog(db, subject_id)
 
 
 @router.get(
