@@ -109,7 +109,7 @@ def test_database_rate_limit_returns_retry_after(db_session):
     assert db_session.query(RateLimitWindow).count() == 1
 
 
-def test_production_catalog_scope_only_exposes_math_reasoning_and_science(client, db_session):
+def test_production_catalog_scope_only_exposes_math_reasoning_science_and_english(client, db_session):
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(settings, "BETA_CATALOG_SCOPE", True)
     try:
@@ -135,7 +135,7 @@ def test_production_catalog_scope_only_exposes_math_reasoning_and_science(client
         token = create_access_token(user.id)
         assert [item.slug for item in list_active_exams(db_session)] == ["ssc"]
         assert {item.slug for item in list_active_subjects(db_session, exam.id)} == {
-            "maths", "reasoning", "gk-gs"
+            "maths", "reasoning", "gk-gs", "english"
         }
         assert [item.slug for item in list_active_subcategories(db_session, science.subject_id)] == ["science"]
         assert [item.slug for item in list_active_chapters_for_selection(db_session, science.subject_id)] == ["cell"]
@@ -152,7 +152,9 @@ def test_production_catalog_scope_only_exposes_math_reasoning_and_science(client
                 "question_count": 10,
             },
         )
-        assert response.status_code == 404
+        # English is in beta scope now: the chapter exists but has no questions,
+        # so creation fails on availability (409), not on scope (404).
+        assert response.status_code == 409
     finally:
         monkeypatch.undo()
 

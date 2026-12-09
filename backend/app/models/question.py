@@ -34,6 +34,7 @@ class Difficulty(str, enum.Enum):
     EASY = "EASY"
     MEDIUM = "MEDIUM"
     HARD = "HARD"
+    ADVANCED = "ADVANCED"
 
 
 class Question(Base, TimestampMixin):

@@ -390,7 +390,7 @@ def test_seed_imports_catalog_idempotently_and_excludes_session_cards(db_session
         (chapter.subcategory_id, chapter.slug): chapter.id
         for chapter in db_session.execute(select(Chapter)).scalars().all()
     }
-    assert len(first_ids) == 196
+    assert len(first_ids) == 220
 
     assert seed_database(db_session) == []
     seed_database(db_session)
@@ -404,7 +404,7 @@ def test_seed_imports_catalog_idempotently_and_excludes_session_cards(db_session
     assert [subject.name for subject in subjects] == ["GK / GS", "Maths", "English", "Reasoning"]
     assert len({subject.slug for subject in subjects}) == 4
     assert all(subject.is_active for subject in subjects)
-    assert db_session.scalar(select(func.count(Chapter.id))) == 196
+    assert db_session.scalar(select(func.count(Chapter.id))) == 220
     assert db_session.scalar(select(func.count(Subcategory.id))) == 9
     assert db_session.scalar(
         select(func.count(Chapter.id)).where(Chapter.name.in_([

@@ -43,6 +43,7 @@ TEST_TYPES = {"CHAPTER_WISE", "MISCELLANEOUS"}
 # stable 10/15/15 sections. Their section names are globally unique and start
 # with these prefixes; Maths and Current Affairs keep their existing behaviour.
 THREE_SECTION_PREFIXES = (
+    "ssc_english_",
     "banking_clerk_english_",
     "banking_clerk_general_banking_awareness_",
     "banking_clerk_computer_",
@@ -67,6 +68,16 @@ def _is_three_section(section_filter: str | None) -> bool:
         section_filter.startswith(THREE_SECTION_PREFIXES)
         and section_filter.rsplit("_part_", 1)[-1] in {"1", "2", "3"}
     )
+
+
+def _is_ssc_reasoning_section(section_filter: str | None) -> bool:
+    """SSC Reasoning chapters use stored 10/20/30/40 four-section banks."""
+    return bool(section_filter) and section_filter.startswith("ssc_reasoning_") and section_filter.rsplit("_part_", 1)[-1] in {"1", "2", "3", "4"}
+
+
+def _is_ssc_gk_section(section_filter: str | None) -> bool:
+    """SSC GK/GS chapters use stored 20/30/40 three-section banks."""
+    return bool(section_filter) and section_filter.startswith("ssc_gk_") and section_filter.rsplit("_part_", 1)[-1] in {"1", "2", "3"}
 
 
 def _owned_attempt(db: Session, attempt_id: uuid.UUID, user_id: uuid.UUID, lock=False):
@@ -128,6 +139,16 @@ def _selection_counts(available: int, subject: Subject, exam_slug: str | None = 
     ssc_spec = ssc_maths_section_spec(section_filter)
     if ssc_spec is not None:
         return [ssc_spec.target_count] if available >= ssc_spec.target_count else []
+    # SSC English units have fixed 20/30/40 sections at 36 seconds/question.
+    if section_filter is not None and section_filter.startswith("ssc_english_"):
+        target = {"1": 20, "2": 30, "3": 40}.get(section_filter.rsplit("_part_", 1)[-1])
+        return [target] if target is not None and available >= target else []
+    if _is_ssc_reasoning_section(section_filter):
+        target = {"1": 10, "2": 20, "3": 30, "4": 40}.get(section_filter.rsplit("_part_", 1)[-1])
+        return [target] if target is not None and available >= target else []
+    if _is_ssc_gk_section(section_filter):
+        target = {"1": 20, "2": 30, "3": 40}.get(section_filter.rsplit("_part_", 1)[-1])
+        return [target] if target is not None and available >= target else []
     # Section-based tests allow their specific counts. Banking's three-section
     # chapters use 10/15; Current Affairs keeps its existing count options.
     if section_filter is not None:
@@ -149,7 +170,7 @@ def _get_questions_by_section(db: Session, subject_id: uuid.UUID, section_filter
         Question.is_active.is_(True),
         Question.section == section_filter,
     )
-    stable = _is_three_section(section_filter)
+    stable = _is_three_section(section_filter) or _is_ssc_reasoning_section(section_filter)
     if stable:
         query = query.order_by(Question.created_at, Question.id)
     questions = db.execute(query).scalars().all()
@@ -403,13 +424,58 @@ def _selection(
     if is_ssc_maths_section_name(section_filter):
         raise HTTPException(status_code=422, detail="Unknown SSC Maths section")
     if section_filter is not None:
+        if section_filter.startswith("ssc_english_"):
+            if exam.slug != "ssc" or subject.slug != "english" or test_type != "CHAPTER_WISE":
+                raise HTTPException(
+                    status_code=422,
+                    detail="SSC English sections are only available for SSC English chapter-wise tests",
+                )
+            expected_prefix = f"ssc_english_{chapter.slug.replace('-', '_')}_part_" if chapter else None
+            if chapter is None or not section_filter.startswith(expected_prefix):
+                raise HTTPException(
+                    status_code=422,
+                    detail="The selected section does not belong to this chapter",
+                )
+        if _is_ssc_reasoning_section(section_filter):
+            if exam.slug != "ssc" or subject.slug != "reasoning" or test_type != "CHAPTER_WISE" or is_pyq:
+                raise HTTPException(
+                    status_code=422,
+                    detail="SSC Reasoning sections are only available for SSC Reasoning chapter-wise practice tests",
+                )
+            expected_prefix = f"ssc_reasoning_{chapter.slug.replace('-', '_')}_part_" if chapter else None
+            if chapter is None or not section_filter.startswith(expected_prefix):
+                raise HTTPException(
+                    status_code=422,
+                    detail="The selected section does not belong to this chapter",
+                )
+        if _is_ssc_gk_section(section_filter):
+            if exam.slug != "ssc" or subject.slug != "gk-gs" or test_type != "CHAPTER_WISE" or is_pyq:
+                raise HTTPException(
+                    status_code=422,
+                    detail="SSC GK/GS sections are only available for SSC GK/GS chapter-wise practice tests",
+                )
+            expected_prefix = (
+                f"ssc_gk_{subcategory_slug}_{chapter.slug.replace('-', '_')}_part_"
+                if chapter is not None and subcategory_slug else None
+            )
+            if chapter is None or not section_filter.startswith(expected_prefix):
+                raise HTTPException(
+                    status_code=422,
+                    detail="The selected section does not belong to this chapter",
+                )
+        reasoning_section = _is_ssc_reasoning_section(section_filter)
+        gk_section = _is_ssc_gk_section(section_filter)
         # Section-based filtering: filter by Question.section
         query = select(Question).where(
             Question.is_active.is_(True),
             Question.section == section_filter,
         )
+        if reasoning_section:
+            # Stored sections are practice banks; historical PYQ rows stay in the
+            # database but are not served through Reasoning section practice.
+            query = query.where(Question.is_pyq.is_(False))
         eligible = list(db.execute(query.options(joinedload(Question.options))).scalars().unique())
-        if _is_three_section(section_filter):
+        if _is_three_section(section_filter) or reasoning_section or gk_section:
             eligible = _valid_questions(eligible)
     elif chapter is not None:
         query = select(Question).join(Chapter, Question.chapter_id == Chapter.id).where(
@@ -519,6 +585,9 @@ def create_test(db: Session, user_id: uuid.UUID, payload) -> TestAttempt:
         seconds_per_question = (
             SSC_SECONDS_PER_QUESTION
             if ssc_maths_section_spec(payload.section_filter) is not None
+            or payload.section_filter.startswith("ssc_english_")
+            or payload.section_filter.startswith("ssc_reasoning_")
+            or payload.section_filter.startswith("ssc_gk_")
             else 42
         )
         duration_seconds = payload.question_count * seconds_per_question

@@ -7,7 +7,7 @@ from app.database.banking_catalog import (
     RETIRED_BANKING_EXAM_SLUGS,
 )
 
-_SUBJECTS = {"maths", "reasoning", "gk-gs"}
+_SUBJECTS = {"maths", "reasoning", "gk-gs", "english"}
 _GK_SUBCATEGORIES = {"science"}
 _BANKING_EXAMS = set(BANKING_EXAM_SLUGS)
 _BANKING_SUBJECT_SLUGS = {subject_slug for _, subject_slug, _ in BANKING_SUBJECTS}

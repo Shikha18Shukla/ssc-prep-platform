@@ -25,7 +25,7 @@ EXPECTED_COLUMNS = {
 OPTION_KEYS_FOUR = {"A", "B", "C", "D"}
 OPTION_KEYS_FIVE = {"A", "B", "C", "D", "E"}
 OPTION_FIELDS = {f"option_{key.lower()}" for key in "ABCDE"}
-ALLOWED_JSON_COLUMNS = EXPECTED_COLUMNS | {"options", "option_e", "is_active"}
+ALLOWED_JSON_COLUMNS = EXPECTED_COLUMNS | {"options", "option_e", "is_active", "section"}
 ALLOWED_JSON_COLUMNS.update({"image_url", "exam_slug"})
 
 
@@ -55,6 +55,7 @@ class Candidate:
     pyq_exam_name: str | None
     source: str | None
     is_active: bool
+    section: str | None
     options: list[tuple[str, str, bool]]
 
 
@@ -104,7 +105,7 @@ def _parse_records(data: bytes, content_type: str, filename: str) -> list[tuple[
         missing = sorted(EXPECTED_COLUMNS - set(headers))
         if missing:
             raise ImportFileError(f"CSV is missing required columns: {', '.join(missing)}")
-        unexpected = sorted(set(headers) - (EXPECTED_COLUMNS | {"exam_slug", "image_url", "option_e", "is_active"}))
+        unexpected = sorted(set(headers) - (EXPECTED_COLUMNS | {"exam_slug", "image_url", "option_e", "is_active", "section"}))
         if unexpected:
             raise ImportFileError(f"CSV contains unsupported columns: {', '.join(unexpected)}")
         reader.fieldnames = headers
@@ -177,7 +178,7 @@ def _validate_record(
         _add_issue(issues, row_number, "options", "Options must be an object keyed A-D/A-E or an array of four/five labelled options")
     record.update(_options_from_record(record))
 
-    for field in ("question_text", *OPTION_FIELDS, "explanation", "pyq_exam_name", "source"):
+    for field in ("question_text", *OPTION_FIELDS, "explanation", "pyq_exam_name", "source", "section"):
         if record.get(field) is not None and not isinstance(record[field], str):
             _add_issue(issues, row_number, field, "Value must be text")
 
@@ -290,6 +291,9 @@ def _validate_record(
         _add_issue(issues, row_number, "pyq_year", "Non-PYQs must not include PYQ year or exam name")
 
     source = _text(record.get("source")) or None
+    section = _text(record.get("section")) or None
+    if section is not None and len(section) > 100:
+        _add_issue(issues, row_number, "section", "Section must be at most 100 characters")
     explanation = _text(record.get("explanation")) or None
     active_value = _parse_bool(record.get("is_active")) if _text(record.get("is_active")) else True
     if active_value is None:
@@ -313,6 +317,7 @@ def _validate_record(
         pyq_exam_name=pyq_exam_name,
         source=source,
         is_active=active_value,
+        section=section,
         options=option_values,
     )
 
@@ -386,6 +391,7 @@ def import_questions(
                 pyq_exam_name=candidate.pyq_exam_name,
                 source=candidate.source,
                 is_active=candidate.is_active,
+                section=candidate.section,
                 options=[
                     QuestionOption(
                         option_key=key,

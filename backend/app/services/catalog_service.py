@@ -47,7 +47,7 @@ def list_active_subjects(db: Session, exam_id) -> list[Subject] | None:
     subject_query = select(Subject).where(Subject.exam_id == exam_id, Subject.is_active.is_(True))
     if settings.BETA_CATALOG_SCOPE:
         exam_slug = db.scalar(select(Exam.slug).where(Exam.id == exam_id))
-        allowed_slugs = ["maths", "reasoning", "gk-gs"] if exam_slug == "ssc" else [slug for _, slug, _ in BANKING_SUBJECTS]
+        allowed_slugs = ["maths", "reasoning", "gk-gs", "english"] if exam_slug == "ssc" else [slug for _, slug, _ in BANKING_SUBJECTS]
         subject_query = subject_query.where(Subject.slug.in_(allowed_slugs))
     return list(
         db.execute(
