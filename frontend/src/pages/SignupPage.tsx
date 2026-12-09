@@ -117,6 +117,18 @@ export const SignupPage: React.FC = () => {
           </div>
         )}
 
+        <GoogleButton
+          onClick={handleGoogle}
+          disabled={isSubmitting}
+          busy={isGoogleStarting}
+        />
+
+        <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
+          <span className="h-px flex-1 bg-gray-200" />
+          Or
+          <span className="h-px flex-1 bg-gray-200" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-content mb-1">
@@ -214,17 +226,6 @@ export const SignupPage: React.FC = () => {
             {isSubmitting ? "Creating account..." : "Sign Up"}
           </button>
         </form>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
-          <span className="h-px flex-1 bg-gray-200" />
-          OR
-          <span className="h-px flex-1 bg-gray-200" />
-        </div>
-        <GoogleButton
-          onClick={handleGoogle}
-          disabled={isSubmitting}
-          busy={isGoogleStarting}
-        />
 
         <div className="mt-6 text-center text-sm text-gray-500">
           Already have an account?{" "}
