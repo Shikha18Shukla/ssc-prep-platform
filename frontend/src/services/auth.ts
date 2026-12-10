@@ -112,8 +112,7 @@ export async function login(payload: LoginPayload): Promise<TokenResponse> {
   }));
 }
 
-export async function getCurrentUser(): Promise<User> {
-  const token = getToken();
+export async function getCurrentUser(token: string | null = getToken()): Promise<User> {
   if (!token) {
     throw new Error("No authentication token present");
   }

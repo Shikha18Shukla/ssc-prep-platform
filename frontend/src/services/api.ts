@@ -63,7 +63,9 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     if (response.status === 401 && token) {
-      window.dispatchEvent(new Event("ssc-auth-expired"));
+      window.dispatchEvent(
+        new CustomEvent("ssc-auth-expired", { detail: { token } }),
+      );
     }
     let errorDetail = "";
     try {

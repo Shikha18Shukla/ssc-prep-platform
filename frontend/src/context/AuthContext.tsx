@@ -18,6 +18,11 @@ import {
   LoginPayload,
   RegisterPayload,
 } from "@/services/auth";
+import {
+  expiredTokenFromEvent,
+  shouldApplyRestoredSession,
+  shouldHandleSessionExpiry,
+} from "@/services/session";
 
 export interface AuthContextType {
   user: User | null;
@@ -46,7 +51,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const handleExpiredSession = () => {
+    const handleExpiredSession = (event: Event) => {
+      const failedToken = expiredTokenFromEvent(event);
+      if (!shouldHandleSessionExpiry(failedToken, getToken())) {
+        // A newer login has already replaced the token that failed.
+        return;
+      }
       void apiLogout();
       setUser(null);
       setToken(null);
@@ -64,10 +74,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (cachedUser) setUser(cachedUser);
 
       try {
-        const currentUser = await getCurrentUser();
+        const currentUser = await getCurrentUser(activeToken);
+        if (!shouldApplyRestoredSession(activeToken, getToken())) return;
         setUser(currentUser);
         setToken(activeToken);
       } catch (error) {
+        if (!shouldApplyRestoredSession(activeToken, getToken())) return;
         // Preserve an otherwise valid session through cold starts or short
         // network outages. Clear it only when the server rejects the token.
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -89,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const applySession = (response: { access_token: string; user: User }): User => {
     setToken(response.access_token);
     setUser(response.user);
+    setIsLoading(false);
     return response.user;
   };
 

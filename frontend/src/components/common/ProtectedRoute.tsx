@@ -6,6 +6,7 @@
 import React from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks";
+import { protectedRouteState } from "@/services/session";
 
 interface ProtectedRouteProps {
   children?: React.ReactNode;
@@ -14,8 +15,9 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
+  const state = protectedRouteState(isLoading, isAuthenticated);
 
-  if (isLoading) {
+  if (state === "loading") {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -26,7 +28,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (state === "redirect") {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
