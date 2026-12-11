@@ -208,15 +208,12 @@ def upgrade() -> None:
         postgresql_where=sa.text("used_at IS NULL AND revoked_at IS NULL"),
     )
 
+    # Preserve the retired beta tables as legacy tables instead of dropping
+    # them, so historical beta invitation/capacity data survives the migration.
     if _has_table("beta_invitations"):
-        invitations = bind.execute(sa.text("SELECT COUNT(*) FROM beta_invitations")).scalar_one()
-        if invitations:
-            raise RuntimeError(
-                "Refusing auth migration: beta_invitations still contains rows; clear them deliberately first"
-            )
-        op.drop_table("beta_invitations")
+        op.rename_table("beta_invitations", "beta_invitations_legacy")
     if _has_table("beta_capacity"):
-        op.drop_table("beta_capacity")
+        op.rename_table("beta_capacity", "beta_capacity_legacy")
 
 
 def downgrade() -> None:
@@ -229,52 +226,6 @@ def downgrade() -> None:
             "Refusing auth downgrade: provider-only accounts have no local password"
         )
 
-    op.create_table(
-        "beta_capacity",
-        sa.Column("id", sa.SmallInteger, primary_key=True),
-        sa.Column("max_accounts", sa.Integer, nullable=False),
-        sa.CheckConstraint("id = 1", name="ck_beta_capacity_singleton"),
-        sa.CheckConstraint("max_accounts BETWEEN 1 AND 200", name="ck_beta_capacity_max_200"),
-    )
-    bind.execute(sa.text("INSERT INTO beta_capacity (id, max_accounts) VALUES (1, 200)"))
-
-    op.create_table(
-        "beta_invitations",
-        sa.Column("id", sa.Uuid(), primary_key=True),
-        sa.Column("email", sa.String(255), nullable=True),
-        sa.Column("token_hash", sa.String(64), nullable=False, unique=True),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("redeemed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column(
-            "created_by_user_id",
-            sa.Uuid(),
-            sa.ForeignKey("users.id", ondelete="SET NULL"),
-            nullable=True,
-        ),
-        sa.Column(
-            "redeemed_by_user_id",
-            sa.Uuid(),
-            sa.ForeignKey("users.id", ondelete="SET NULL"),
-            nullable=True,
-        ),
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
-        ),
-    )
-    op.create_index("ix_beta_invitations_email", "beta_invitations", ["email"])
-    op.create_index("ix_beta_invitations_expires_at", "beta_invitations", ["expires_at"])
-    op.create_index("ix_beta_invitations_revoked_at", "beta_invitations", ["revoked_at"])
-
     op.drop_table("password_reset_tokens")
     op.drop_table("oauth_exchange_codes")
     op.drop_table("oauth_states")
@@ -285,3 +236,10 @@ def downgrade() -> None:
     op.alter_column("users", "password_hash", nullable=False)
     op.drop_column("users", "password_changed_at")
     op.drop_column("users", "email_normalized")
+
+    # Reverse the legacy beta table renames so downgrade restores the original names.
+    # The renamed (legacy) tables still hold the historical invitation/capacity data.
+    if _has_table("beta_invitations_legacy"):
+        op.rename_table("beta_invitations_legacy", "beta_invitations")
+    if _has_table("beta_capacity_legacy"):
+        op.rename_table("beta_capacity_legacy", "beta_capacity")

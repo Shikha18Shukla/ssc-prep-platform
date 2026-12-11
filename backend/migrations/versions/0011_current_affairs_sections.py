@@ -8,6 +8,9 @@ import uuid
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import text
+
+CURRENT_AFFAIRS_CHAPTER_ID = "cf6ad0da-7cec-439c-a5f0-ede65dc39f29"
 
 revision: str = "0011_current_affairs_sections"
 down_revision: Union[str, None] = "0010_banking_catalog"
@@ -31,6 +34,12 @@ def upgrade() -> None:
     ]
 
     bind = op.get_bind()
+    current_affairs_chapter_exists = (
+        bind.execute(
+            text(f"SELECT count(*) FROM chapters WHERE id = '{CURRENT_AFFAIRS_CHAPTER_ID}'")
+        ).scalar_one()
+        > 0
+    )
 
     for section_name, start_idx, end_idx in update_cases:
         # Build CASE statement to set section based on question ID order position
@@ -75,45 +84,51 @@ def upgrade() -> None:
     # the fact that the questions were already ordered by id when we distributed them.
     
     # Let me use a raw SQL approach with a CTE
-    for section_name, start_idx, end_idx in update_cases:
-        # Create a CTE that numbers questions by ORDER BY id, then update section
-        # for the right range
-        sql = text(f"""
-            UPDATE questions
-            SET section = '{section_name}'
-            FROM (
-                SELECT id, ROW_NUMBER() OVER (ORDER BY id) as rn
-                FROM questions
-                WHERE chapter_id = 'cf6ad0da-7cec-439c-a5f0-ede65dc39f29'
-                  AND is_active = true
-            ) sub
-            WHERE questions.id = sub.id
-              AND sub.rn > {start_idx}
-              AND sub.rn <= {end_idx}
-        """)
-        bind.execute(sql)
+    if current_affairs_chapter_exists:
+        for section_name, start_idx, end_idx in update_cases:
+            # Create a CTE that numbers questions by ORDER BY id, then update section
+            # for the right range
+            sql = text(f"""
+                UPDATE questions
+                SET section = '{section_name}'
+                FROM (
+                    SELECT id, ROW_NUMBER() OVER (ORDER BY id) as rn
+                    FROM questions
+                    WHERE chapter_id = '{CURRENT_AFFAIRS_CHAPTER_ID}'
+                      AND is_active = true
+                ) sub
+                WHERE questions.id = sub.id
+                  AND sub.rn > {start_idx}
+                  AND sub.rn <= {end_idx}
+            """)
+            bind.execute(sql)
 
-    bind.commit()
+        # Verify the update
+        count = bind.execute(text(f"""
+            SELECT section, COUNT(*) FROM questions
+            WHERE chapter_id = '{CURRENT_AFFAIRS_CHAPTER_ID}'
+              AND is_active = true
+            GROUP BY section
+        """)).fetchall()
+        print("Section distribution after migration:")
+        for row in count:
+            print(f"  {row[0]}: {row[1]}")
 
-    # Verify the update
-    count = bind.execute(text("""
-        SELECT section, COUNT(*) FROM questions
-        WHERE chapter_id = 'cf6ad0da-7cec-439c-a5f0-ede65dc39f29'
-          AND is_active = true
-        GROUP BY section
-    """)).fetchall()
-    print("Section distribution after migration:")
-    for row in count:
-        print(f"  {row[0]}: {row[1]}")
-
-    # Verify no NULL sections remain
-    null_count = bind.execute(text("""
-        SELECT COUNT(*) FROM questions
-        WHERE chapter_id = 'cf6ad0da-7cec-439c-a5f0-ede65dc39f29'
-          AND is_active = true
-          AND section IS NULL
-    """)).scalar_one()
-    print(f"Questions with NULL section: {null_count}")
+        # Verify no NULL sections remain
+        null_count = bind.execute(text(f"""
+            SELECT COUNT(*) FROM questions
+            WHERE chapter_id = '{CURRENT_AFFAIRS_CHAPTER_ID}'
+              AND is_active = true
+              AND section IS NULL
+        """)).scalar_one()
+        print(f"Questions with NULL section: {null_count}")
+    else:
+        # Target Current Affairs chapter is absent: skip the backfill and record
+        # the outcome explicitly instead of implying the backfill happened.
+        print(
+            f"Current Affairs chapter {CURRENT_AFFAIRS_CHAPTER_ID} not found; "
+            "skipping section backfill for absent chapter."
+        )
 
 
 def downgrade() -> None:
