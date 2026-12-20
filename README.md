@@ -1,6 +1,6 @@
 # SSC Prep Platform
 
-A production-ready competitive exam preparation platform for SSC (Staff Selection Commission) exams.
+A production-ready competitive exam preparation platform for SSc (Staff Selection Commission) exams.
 
 ## Project Structure
 
